@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>股海萬事通 — 台股與ETF AI分析 v1.5</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%231d4ed8'/%3E%3Ctext x='18' y='25' text-anchor='middle' font-size='20' font-weight='700' fill='white' font-family='sans-serif'%3E%E8%82%A1%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="股海萬事通" />
+  <meta name="description" content="股海萬事通 v1.5：全台灣上市櫃 ETF 介紹、ETF 比較、配息行事曆、15 指標大盤風險溫度計、投資組合 X-Ray 透視與健檢壓力測試、定期定額試算、均線多頭篩選與 16 項個股 AI 透明規則分析。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/app.css?v=1.5.2" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Desktop Left Sidebar + Mobile Drawer -->
+    <aside id="sidebar" class="sidebar" aria-label="主導覽列">
+      <div class="sidebar-brand">
+        <div class="brand-title-row">
+          <div class="brand-logo" aria-hidden="true">股</div>
+          <div>
+            <div class="brand-name">股海萬事通</div>
+            <div class="brand-sub-row">
+              <span class="brand-sub">台股與ETF AI分析</span>
+              <span class="ver-badge" id="ver-badge">v1.5</span>
+            </div>
+          </div>
+        </div>
+        <button id="btn-close-sidebar" class="icon-btn mobile-only" aria-label="關閉選單">✕</button>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <!-- Pinned Top: ETF介紹 -->
+        <div class="nav-group">
+          <button class="nav-item nav-item-primary" data-route="etf-wall" id="nav-etf-wall">
+            <span class="nav-ico">⊞</span>
+            <span class="nav-label">ETF介紹</span>
+            <span class="nav-badge" id="sidebar-etf-count">--</span>
+          </button>
+          <button class="nav-item" data-route="etf-compare" id="nav-etf-compare">
+            <span class="nav-ico">⇄</span>
+            <span class="nav-label">ETF比較</span>
+          </button>
+          <button class="nav-item" data-route="dividend-calendar" id="nav-dividend-calendar">
+            <span class="nav-ico">◷</span>
+            <span class="nav-label">配息行事曆</span>
+          </button>
+          <button class="nav-item" data-route="market-risk" id="nav-market-risk">
+            <span class="nav-ico">◎</span>
+            <span class="nav-label">大盤風險</span>
+            <span class="nav-pill" id="sidebar-risk-pill">--</span>
+          </button>
+          <button class="nav-item" data-route="portfolio" id="nav-portfolio">
+            <span class="nav-ico">◔</span>
+            <span class="nav-label">投資組合</span>
+          </button>
+          <button class="nav-item" data-route="dca" id="nav-dca">
+            <span class="nav-ico">↗</span>
+            <span class="nav-label">定期定額</span>
+          </button>
+          <button class="nav-item" data-route="advisor" id="nav-advisor">
+            <span class="nav-ico">✦</span>
+            <span class="nav-label">AI 投資顧問</span>
+          </button>
+          <button class="nav-item" data-route="ma-screener" id="nav-ma-screener">
+            <span class="nav-ico">▤</span>
+            <span class="nav-label">均線多頭篩選</span>
+          </button>
+        </div>
+
+        <!-- Prominent v1.5 Stock Analysis Group -->
+        <div class="nav-group">
+          <div class="nav-group-title">個股分析・技術面</div>
+          <button class="nav-item" data-route="stock-overview" id="nav-stock-overview">
+            <span class="nav-ico">▦</span>
+            <span class="nav-label">個股 AI 總覽（9面板）</span>
+          </button>
+          <button class="nav-item" data-route="stock-kline" id="nav-stock-kline">
+            <span class="nav-ico">⌇</span>
+            <span class="nav-label">K 線工作台</span>
+          </button>
+          <button class="nav-item" data-route="stock-chips" id="nav-stock-chips">
+            <span class="nav-ico">⇅</span>
+            <span class="nav-label">主力動能・法人籌碼</span>
+          </button>
+          <button class="nav-item" data-route="stock-fundamentals" id="nav-stock-fundamentals">
+            <span class="nav-ico">≡</span>
+            <span class="nav-label">基本面・財報估值</span>
+          </button>
+          <button class="nav-item" data-route="stock-ai" id="nav-stock-ai">
+            <span class="nav-ico">◈</span>
+            <span class="nav-label">籌碼風險・AI 研判</span>
+          </button>
+          <button class="nav-item" data-route="stock-compare" id="nav-stock-compare">
+            <span class="nav-ico">⇌</span>
+            <span class="nav-label">雙股對比・策略回測</span>
+          </button>
+          <button class="nav-item" data-route="stock-industry" id="nav-stock-industry">
+            <span class="nav-ico">✳</span>
+            <span class="nav-label">產業星鏈・同業比較</span>
+          </button>
+          <button class="nav-item" data-route="stock-watchlist" id="nav-stock-watchlist">
+            <span class="nav-ico">★</span>
+            <span class="nav-label">自選選股・持倉警示</span>
+            <span class="nav-badge" id="sidebar-wl-count">0</span>
+          </button>
+          <button class="nav-item" data-route="stock-report" id="nav-stock-report">
+            <span class="nav-ico">⇩</span>
+            <span class="nav-label">任務報告・相關新聞</span>
+          </button>
+        </div>
+
+        <div class="nav-group nav-group-footer">
+          <button class="nav-item" data-route="manual" id="nav-manual">
+            <span class="nav-ico">？</span>
+            <span class="nav-label">使用說明</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-meta">
+        <div class="meta-line">資料日期：<strong id="sidebar-data-date">載入中…</strong></div>
+        <div class="meta-sub">盤後更新・今日資料約晚間 18:30 後換上</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <button class="btn-ghost btn-xs" id="btn-manual-refresh" title="立即重新同步盤後資料">↻ 同步盤後資料</button>
+          <a class="btn-outline btn-xs" href="/api/download-standalone" download="stock-master-v1.5.zip" style="text-decoration:none;text-align:center;" title="下載完整程式與盤後資料，解壓到桌面即可雙擊獨立執行">⇩ 下載桌機獨立版 (.zip)</a>
+        </div>
+      </div>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- Main Right Area -->
+    <div class="main-wrap">
+      <!-- Top Header -->
+      <header class="topbar" id="topbar">
+        <div class="topbar-row-1">
+          <div class="topbar-left">
+            <button id="btn-open-sidebar" class="icon-btn mobile-only" aria-label="開啟主選單">☰</button>
+            <div class="mobile-brand mobile-only">
+              <span class="m-brand-name">股海萬事通</span>
+              <span class="ver-badge ver-badge-sm">v1.5</span>
+            </div>
+          </div>
+
+          <!-- Global Search Autocomplete (inline on desktop, clean full-width Row 2 on mobile) -->
+          <div class="global-search-box" id="global-search-wrap">
+            <div class="ac-wrap" id="global-ac-container"></div>
+          </div>
+
+          <div class="topbar-right">
+            <div class="data-date-chip desktop-only" id="topbar-date-chip">
+              <span class="dot-live"></span>
+              <span>盤後資料：<strong id="topbar-data-date">--</strong>（約 18:30 後換上今日）</span>
+            </div>
+            <button class="btn-outline btn-sm mobile-help-btn" id="btn-top-manual" data-route-jump="manual" title="開啟使用說明書">
+              ？ 說明
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Quick Horizontal Nav Bar (First button MUST be ETF介紹) -->
+        <div class="mobile-quick-nav mobile-only" id="mobile-quick-nav" aria-label="手機快捷導覽">
+          <button class="mq-btn" data-route="etf-wall">ETF介紹 <span class="mq-cnt" id="mq-etf-count"></span></button>
+          <button class="mq-btn" data-route="etf-compare">ETF比較</button>
+          <button class="mq-btn" data-route="dividend-calendar">配息行事曆</button>
+          <button class="mq-btn" data-route="market-risk">大盤風險</button>
+          <button class="mq-btn" data-route="portfolio">投資組合</button>
+          <button class="mq-btn" data-route="dca">定期定額</button>
+          <button class="mq-btn" data-route="ma-screener">均線多頭</button>
+          <button class="mq-btn" data-route="stock-overview">個股分析</button>
+          <button class="mq-btn" data-route="advisor">AI顧問</button>
+        </div>
+      </header>
+
+      <!-- Main Dynamic Content Container -->
+      <main id="main-content" class="main-content" role="main">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>正在載入股海萬事通盤後資料庫…</p>
+        </div>
+      </main>
+
+      <!-- Global Honest Disclaimer Footer -->
+      <footer class="app-footer">
+        <div>
+          <strong>股海萬事通 v1.5</strong>｜台股與 ETF 盤後透明分析工具。資料來源：臺灣證券交易所、證券櫃檯買賣中心、臺灣集中保管結算所、MoneyDJ、FinMind、Yahoo Finance。
+        </div>
+        <div class="footer-warn">
+          ※ 本站所有資料皆為盤後資訊（每日約 17:30／18:30 後更新），所有評分、試算與 AI 研判皆為公開透明規則模型，僅供資訊與理財教育參考，絕不構成買賣建議或漲跌預測，投資人應獨立判斷並自負損益。
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="/static/js/api.js?v=1.5"></script>
+  <script src="/static/js/charts.js?v=1.5.1"></script>
+  <script src="/static/js/views_stock.js?v=1.5"></script>
+  <script src="/static/js/views_etf.js?v=1.5"></script>
+  <script src="/static/js/views_tools.js?v=1.5"></script>
+  <script src="/static/js/views_manual.js?v=1.5"></script>
+  <script src="/static/js/app.js?v=1.5"></script>
+</body>
+</html>

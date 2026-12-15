@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: stock-master-v15
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/meta
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: TZ
+        value: Asia/Taipei
+      - key: FINMIND_TOKEN
+        sync: false
