@@ -1,13 +1,15 @@
 {
   "version": "v1.5",
-  "data_date": "2026-12-14",
-  "updated_at": "2026-12-15 10:05:35 TST",
+  "data_date": "2026-12-15",
+  "updated_at": "2026-12-16 15:24:52 TST",
+  "update_mode": "quick",
+  "warnings": [],
   "etf_count": 376,
-  "security_count": 1518,
+  "security_count": 2416,
   "enriched_etf_count": 142,
-  "ma_matched_count": 89,
-  "market_risk_score": 17.7,
+  "ma_matched_count": 53,
+  "market_risk_score": 17.2,
   "market_risk_zone": "冰冷",
-  "elapsed_sec": 242.6,
+  "elapsed_sec": 34.6,
   "schedule_note": "每日盤後約 17:30／18:30 自動更新上市櫃行情與 ETF 名單"
 }

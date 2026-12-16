@@ -8,7 +8,7 @@ window.AppAPI = (() => {
   const PORT_KEY = "stock_master_portfolio_v1";
 
   async function get(url) {
-    const resp = await fetch(url);
+    const resp = await fetch(url, { cache: "no-store" });
     if (!resp.ok) {
       let msg = `請求失敗 (${resp.status})`;
       try {

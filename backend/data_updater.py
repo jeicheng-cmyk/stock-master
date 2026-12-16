@@ -4,18 +4,21 @@
 嚴格遵守誠實規則：拿不到的欄位回傳 None，絕不編造數據；管理費與年度總費用率分開儲存。
 """
 
+import gc
+import gzip
 import json
 import math
 import os
 import re
 import ssl
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -57,17 +60,30 @@ CORE_STOCKS = [
 ]
 
 
-def http_get(url: str, timeout: int = 12) -> Optional[str]:
-    try:
-        req = urllib.request.Request(url, headers=HEADERS)
-        with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
-            return resp.read().decode("utf-8", errors="ignore")
-    except Exception:
-        return None
+def http_get(url: str, timeout: int = 15, retries: int = 2) -> Optional[str]:
+    for attempt in range(max(1, retries)):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
+                raw = resp.read()
+                enc = (resp.headers.get("Content-Encoding") or "").lower()
+                if "gzip" in enc:
+                    raw = gzip.decompress(raw)
+                return raw.decode("utf-8", errors="ignore")
+        except urllib.error.HTTPError as exc:
+            # Don't retry permanent client errors (e.g. 402/404)
+            if 400 <= exc.code < 500 and exc.code != 429:
+                return None
+            if attempt + 1 < retries:
+                time.sleep(0.6 * (attempt + 1))
+        except Exception:
+            if attempt + 1 < retries:
+                time.sleep(0.6 * (attempt + 1))
+    return None
 
 
-def http_get_json(url: str, timeout: int = 12) -> Optional[Any]:
-    raw = http_get(url, timeout=timeout)
+def http_get_json(url: str, timeout: int = 15, retries: int = 2) -> Optional[Any]:
+    raw = http_get(url, timeout=timeout, retries=retries)
     if not raw:
         return None
     try:
@@ -116,11 +132,14 @@ def roc_to_iso(roc_str: str) -> Optional[str]:
     return None
 
 
-def save_json(filename: str, data: Any) -> None:
+def save_json(filename: str, data: Any, compact: bool = False) -> None:
     tmp = DATA_DIR / f"{filename}.tmp"
     dst = DATA_DIR / filename
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+        if compact:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        else:
+            json.dump(data, f, ensure_ascii=False, indent=2)
     os.replace(tmp, dst)
 
 
@@ -1153,34 +1172,113 @@ def build_market_risk_thermometer(
 # ============================================================
 # Main Daily Post-Market Update Orchestrator
 # ============================================================
-def run_full_update(verbose: bool = True) -> Dict[str, Any]:
+def _upsert_daily_bar(
+    bars: List[Dict[str, Any]],
+    data_date: str,
+    quote: Optional[Dict[str, Any]],
+    max_len: int = 260,
+) -> List[Dict[str, Any]]:
+    """Append or update today's OHLCV bar from official daily quote without hitting Yahoo."""
+    if not quote or not quote.get("close") or quote["close"] <= 0:
+        return bars
+    c = round(float(quote["close"]), 2)
+    bar = {
+        "date": data_date,
+        "open": round(float(quote.get("open") or c), 2),
+        "high": round(float(quote.get("high") or c), 2),
+        "low": round(float(quote.get("low") or c), 2),
+        "close": c,
+        "adj_close": round(c, 4),
+        "volume": int(quote.get("volume_shares") or 0),
+    }
+    if not bars:
+        return [bar]
+    out = list(bars)
+    last_dt = out[-1].get("date") or ""
+    if last_dt == data_date:
+        # Preserve adj_close scale ratio if existing bar had one
+        prev_c = out[-1].get("close") or c
+        prev_adj = out[-1].get("adj_close") or prev_c
+        ratio = (prev_adj / prev_c) if prev_c > 0 else 1.0
+        bar["adj_close"] = round(c * ratio, 4)
+        out[-1] = bar
+    elif data_date > last_dt:
+        out.append(bar)
+    return out[-max_len:]
+
+
+def run_full_update(
+    verbose: bool = True,
+    quick: bool = True,
+    progress_cb: Optional[Callable[[str, int], None]] = None,
+) -> Dict[str, Any]:
+    """
+    每日盤後資料更新主流程：
+    - quick=True（預設，適合雲端／按鈕手動更新）：抓取全部官方大表（TWSE/TPEx/MIS/TDCC/MoneyDJ/大盤指數）
+      並增量合併至既有快取，約 10–25 秒完成且記憶體低，避免 Render 免費版逾時或 OOM。
+    - quick=False（完整深層更新）：重新向 MoneyDJ 與 Yahoo Finance 抓取百檔 ETF 持股與 5 年還原歷史、
+      以及 230+ 檔活躍個股均線歷史。
+    """
     t0 = time.time()
     now_tst = datetime.now(TST)
-    if verbose:
-        print(f"[Updater] Starting daily post-market update at {now_tst.strftime('%Y-%m-%d %H:%M:%S')} TST...")
+    warnings: List[str] = []
+
+    def report(stage: str, pct: int) -> None:
+        if progress_cb:
+            try:
+                progress_cb(stage, pct)
+            except Exception:
+                pass
+        if verbose:
+            print(f"[Updater] ({pct}%) {stage}")
+
+    mode_label = "快速同步" if quick else "完整深層更新"
+    report(f"開始執行{mode_label}（{now_tst.strftime('%Y-%m-%d %H:%M:%S')} TST）…", 5)
+
+    # Load previous snapshots early so transient upstream failures never wipe valid data
+    prev_quotes_file = load_json("quotes_map.json", {}) or {}
+    prev_stocks_idx = load_json("stocks_index.json", {}) or {}
+    prev_catalog = load_json("etf_catalog.json", {}) or {}
+    prev_holdings_db = load_json("etf_holdings.json", {}) or {}
+    prev_etf_history = load_json("etf_history.json", {}) or {}
+    prev_stock_bars_file = load_json("stock_bars_cache.json", {}) or {}
+    prev_ma_close_file = load_json("ma_close_cache.json", {}) or {}
+
+    # Seed industry map from previous index so we keep sectors even without FinMind token
+    for item in (prev_stocks_idx.get("items") or []):
+        c = item.get("code")
+        sec = item.get("sector")
+        if c and sec and sec not in ("ETF", "其他產業", "其他"):
+            STOCK_SECTOR_MAP.setdefault(c, sec)
 
     # 1. Fetch all bulk official APIs in parallel
+    report("正在連線證交所、櫃買中心、集保與大盤指數 API…", 12)
     bulk_urls = {
-        "twse_quotes": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
-        "tpex_quotes": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
-        "twse_etf_meta": "https://openapi.twse.com.tw/v1/opendata/t187ap47_L",
-        "mis_etf": "https://mis.twse.com.tw/stock/data/all_etf.txt",
-        "twse_bwibbu": "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL",
-        "tpex_per": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis",
-        "twse_t86": "https://www.twse.com.tw/rwd/zh/fund/T86?response=json&selectType=ALLBUT0999",
-        "tpex_3insti": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
-        "twse_bfi82u": "https://www.twse.com.tw/rwd/zh/fund/BFI82U?response=json",
-        "twse_margn": "https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?response=json&selectType=MS",
-        "twse_etf_div": "https://www.twse.com.tw/rwd/zh/ETF/etfDiv?response=json",
-        "twse_exdiv": "https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL",
-        "tpex_index": "https://www.tpex.org.tw/openapi/v1/tpex_index",
-        "tdcc": "https://openapi.tdcc.com.tw/v1/opendata/1-5",
-        "finmind_info": "https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo",
+        "twse_quotes": ("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL", 20),
+        "tpex_quotes": ("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes", 24),
+        "twse_etf_meta": ("https://openapi.twse.com.tw/v1/opendata/t187ap47_L", 16),
+        "mis_etf": ("https://mis.twse.com.tw/stock/data/all_etf.txt", 16),
+        "twse_bwibbu": ("https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL", 16),
+        "tpex_per": ("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis", 20),
+        "twse_t86": ("https://www.twse.com.tw/rwd/zh/fund/T86?response=json&selectType=ALLBUT0999", 18),
+        "tpex_3insti": ("https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading", 20),
+        "twse_bfi82u": ("https://www.twse.com.tw/rwd/zh/fund/BFI82U?response=json", 14),
+        "twse_margn": ("https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?response=json&selectType=MS", 14),
+        "twse_etf_div": ("https://www.twse.com.tw/rwd/zh/ETF/etfDiv?response=json", 16),
+        "twse_exdiv": ("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL", 14),
+        "tpex_index": ("https://www.tpex.org.tw/openapi/v1/tpex_index", 18),
+        "tdcc": ("https://openapi.tdcc.com.tw/v1/opendata/1-5", 24),
     }
+    finmind_token = os.environ.get("FINMIND_TOKEN", "").strip()
+    if finmind_token:
+        bulk_urls["finmind_info"] = (
+            f"https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&token={urllib.parse.quote(finmind_token)}",
+            14,
+        )
 
     bulk: Dict[str, Any] = {}
-    with ThreadPoolExecutor(max_workers=12) as ex:
-        fut_map = {ex.submit(http_get_json, u, 16): k for k, u in bulk_urls.items()}
+    with ThreadPoolExecutor(max_workers=10) as ex:
+        fut_map = {ex.submit(http_get_json, u, t, 2): k for k, (u, t) in bulk_urls.items()}
         fut_mdj = ex.submit(parse_moneydj_rank0005)
         fut_twii = ex.submit(fetch_yahoo_history, "^TWII", "2y", "1d")
         fut_vix = ex.submit(fetch_yahoo_history, "^VIX", "1y", "1d")
@@ -1199,12 +1297,17 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
     twse_quotes = bulk.get("twse_quotes") or []
     tpex_quotes = bulk.get("tpex_quotes") or []
 
+    if not twse_quotes and not tpex_quotes:
+        raise RuntimeError("目前無法連線至證交所與櫃買中心盤後 API（網路逾時或交易所維護中），已保留原有資料不覆蓋。")
+
     # Determine official post-market data date
     data_date = now_tst.strftime("%Y-%m-%d")
     if twse_quotes and twse_quotes[0].get("Date"):
         data_date = roc_to_iso(twse_quotes[0]["Date"]) or data_date
+    elif tpex_quotes and tpex_quotes[0].get("Date"):
+        data_date = roc_to_iso(tpex_quotes[0]["Date"]) or data_date
 
-    # Industry map from FinMind TaiwanStockInfo
+    # Industry map from FinMind TaiwanStockInfo (when token available)
     if bulk.get("finmind_info") and bulk["finmind_info"].get("data"):
         for row in bulk["finmind_info"]["data"]:
             sid = str(row.get("stock_id", "")).strip()
@@ -1212,11 +1315,28 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             if sid and ind:
                 STOCK_SECTOR_MAP[sid] = ind
 
+    report(f"已取得 {data_date} 盤後行情，正在整合上市櫃報價與籌碼…", 42)
+
     # Build quick lookup maps for quotes, valuation, institutional, TDCC 1000-lot
+    # Preserve previous market quotes if one of TWSE/TPEx temporarily timed out
     quote_map: Dict[str, Dict[str, Any]] = {}
+    prev_quotes = prev_quotes_file.get("quotes") or {}
+    if not twse_quotes:
+        warnings.append("證交所行情 API 暫時逾時，上市標的暫沿用前次收盤價")
+        for c, q in prev_quotes.items():
+            if q.get("market") == "上市":
+                quote_map[c] = q
+    if not tpex_quotes:
+        warnings.append("櫃買中心行情 API 暫時逾時，上櫃標的暫沿用前次收盤價")
+        for c, q in prev_quotes.items():
+            if q.get("market") == "上櫃":
+                quote_map[c] = q
+
+    valid_sec_re = re.compile(r"^(00\d{2,4}[A-Z]?|01\d{3}T|02\d{4}|[1-9]\d{3}[A-Z]?)$")
+
     for q in twse_quotes:
         code = str(q.get("Code", "")).strip()
-        if not code:
+        if not code or not valid_sec_re.match(code):
             continue
         c = parse_float(q.get("ClosingPrice"))
         chg = parse_float(q.get("Change"))
@@ -1241,7 +1361,7 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
 
     for q in tpex_quotes:
         code = str(q.get("SecuritiesCompanyCode", "")).strip()
-        if not code:
+        if not code or not valid_sec_re.match(code):
             continue
         c = parse_float(q.get("Close"))
         chg = parse_float(q.get("Change"))
@@ -1264,7 +1384,7 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             "trade_value": val,
         }
 
-    val_map: Dict[str, Dict[str, Optional[float]]] = {}
+    val_map: Dict[str, Dict[str, Optional[float]]] = dict(prev_quotes_file.get("valuation") or {})
     for row in (bulk.get("twse_bwibbu") or []):
         code = str(row.get("Code", "")).strip()
         if code:
@@ -1283,9 +1403,10 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             }
 
     # Institutional flows per ticker (in lots = 張)
-    insti_map: Dict[str, Dict[str, Any]] = {}
+    insti_map: Dict[str, Dict[str, Any]] = dict(prev_quotes_file.get("insti") or {})
     t86 = bulk.get("twse_t86")
     if t86 and t86.get("data"):
+        t86_date = roc_to_iso(t86.get("date", "")) or data_date
         for row in t86["data"]:
             code = str(row[0]).strip()
             if not code or len(row) < 19:
@@ -1295,7 +1416,7 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             dealer = parse_float(row[11]) or 0.0
             total = parse_float(row[18]) or (foreign + trust + dealer)
             insti_map[code] = {
-                "date": data_date,
+                "date": t86_date,
                 "foreign_lots": round(foreign / 1000.0, 1),
                 "trust_lots": round(trust / 1000.0, 1),
                 "dealer_lots": round(dealer / 1000.0, 1),
@@ -1310,7 +1431,7 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
         dealer = parse_float(row.get("DealersDifference")) or 0.0
         total = parse_float(row.get("TotalDifference")) or (foreign + trust + dealer)
         insti_map[code] = {
-            "date": data_date,
+            "date": roc_to_iso(row.get("Date", "")) or data_date,
             "foreign_lots": round(foreign / 1000.0, 1),
             "trust_lots": round(trust / 1000.0, 1),
             "dealer_lots": round(dealer / 1000.0, 1),
@@ -1318,9 +1439,10 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
         }
 
     # TDCC 1000-lot shareholders (持股分級 15 = 1,000,001 股以上 = 千張大戶)
-    tdcc_map: Dict[str, Dict[str, Any]] = {}
+    tdcc_raw = bulk.get("tdcc") or []
+    tdcc_map: Dict[str, Dict[str, Any]] = {} if tdcc_raw else dict(prev_quotes_file.get("tdcc") or {})
     tdcc_date = None
-    for row in (bulk.get("tdcc") or []):
+    for row in tdcc_raw:
         code = str(row.get("證券代號", "")).strip()
         lvl = str(row.get("持股分級", "")).strip()
         if not tdcc_date:
@@ -1334,6 +1456,8 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
                 entry["whales_1000_pct"] = parse_float(row.get("占集保庫存數比例%"))
             elif lvl == "17":
                 entry["total_holders"] = int(parse_float(row.get("人數")) or 0)
+    if not tdcc_raw and prev_quotes_file.get("tdcc"):
+        warnings.append("集保大戶 API 暫時逾時，沿用上週集保快照")
 
     # 2. Build Complete ETF Catalog (ALL TWSE + TPEx ETFs)
     twse_meta_map: Dict[str, Dict[str, Any]] = {}
@@ -1357,8 +1481,8 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             all_etf_codes.add(c)
 
     # Detect new listings vs previous catalog
-    prev_catalog = load_json("etf_catalog.json", {})
-    prev_codes = set((prev_catalog.get("etfs") or {}).keys()) if isinstance(prev_catalog, dict) else set()
+    prev_etfs = (prev_catalog.get("etfs") or {}) if isinstance(prev_catalog, dict) else {}
+    prev_codes = set(prev_etfs.keys())
     cutoff_new = (now_tst - timedelta(days=45)).strftime("%Y-%m-%d")
 
     etfs: Dict[str, Dict[str, Any]] = {}
@@ -1367,63 +1491,70 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
         m_mis = mis_map.get(code)
         m_twse = twse_meta_map.get(code)
         m_mdj = mdj_rank.get(code) or {}
+        prev_e = prev_etfs.get(code) or {}
 
         # Skip delisted / ghost entries that have neither quote nor MIS
         if not q and not m_mis:
             continue
 
-        market = q["market"] if q else ("上市" if m_twse else "上櫃")
-        name = (q["name"] if q else None) or (m_twse.get("基金簡稱") if m_twse else None) or m_mdj.get("name_mdj") or code
-        full_name = (m_twse.get("基金中文名稱") if m_twse else None) or (m_mis.get("b") if m_mis else None) or name
-        tracking_index = (m_twse.get("標的指數/追蹤指數名稱") if m_twse else None) or None
+        market = q["market"] if q else (prev_e.get("market") or ("上市" if m_twse else "上櫃"))
+        name = (q["name"] if q else None) or (m_twse.get("基金簡稱") if m_twse else None) or m_mdj.get("name_mdj") or prev_e.get("name") or code
+        full_name = (m_twse.get("基金中文名稱") if m_twse else None) or (m_mis.get("b") if m_mis else None) or prev_e.get("full_name") or name
+        tracking_index = (m_twse.get("標的指數/追蹤指數名稱") if m_twse else None) or prev_e.get("tracking_index") or None
         if tracking_index in ("不適用", "", None):
             tracking_index = None
 
-        close_p = q["close"] if (q and q["close"]) else parse_float(m_mis.get("e") if m_mis else None)
+        close_p = q["close"] if (q and q["close"]) else parse_float(m_mis.get("e") if m_mis else None) or prev_e.get("close")
         nav = parse_float(m_mis.get("f") if m_mis else None)
+        if nav is None:
+            nav = prev_e.get("nav")
         prev_nav = parse_float(m_mis.get("h") if m_mis else None)
+        if prev_nav is None:
+            prev_nav = prev_e.get("prev_nav")
         nav_chg = round(nav - prev_nav, 4) if (nav is not None and prev_nav is not None) else None
         nav_chg_pct = round((nav / prev_nav - 1.0) * 100.0, 2) if (nav is not None and prev_nav and prev_nav > 0) else None
         prem_disc = parse_float(m_mis.get("g") if m_mis else None)
         if prem_disc is None and close_p and nav and nav > 0:
             prem_disc = round((close_p / nav - 1.0) * 100.0, 2)
 
-        units = parse_float(m_mis.get("c") if m_mis else None) or parse_float(m_twse.get("發行單位數/轉換數") if m_twse else None)
-        aum_bn = round((units * (nav or close_p)) / 1e8, 2) if (units and (nav or close_p)) else None
+        units = parse_float(m_mis.get("c") if m_mis else None) or parse_float(m_twse.get("發行單位數/轉換數") if m_twse else None) or prev_e.get("issued_units")
+        aum_bn = round((units * (nav or close_p)) / 1e8, 2) if (units and (nav or close_p)) else prev_e.get("aum_billion")
 
-        inc_date = roc_to_iso(m_twse.get("成立日期", "") if m_twse else "") or m_mdj.get("inception_date")
-        list_date = roc_to_iso(m_twse.get("上市日期", "") if m_twse else "") or inc_date
+        inc_date = roc_to_iso(m_twse.get("成立日期", "") if m_twse else "") or m_mdj.get("inception_date") or prev_e.get("inception_date")
+        list_date = roc_to_iso(m_twse.get("上市日期", "") if m_twse else "") or prev_e.get("listing_date") or inc_date
         age_years = m_mdj.get("age_years")
         if age_years is None and inc_date:
             try:
                 d0 = datetime.strptime(inc_date, "%Y-%m-%d")
                 age_years = round((now_tst.replace(tzinfo=None) - d0).days / 365.25, 1)
             except Exception:
-                pass
+                age_years = prev_e.get("age_years")
+        elif age_years is None:
+            age_years = prev_e.get("age_years")
 
         is_new = bool((list_date and list_date >= cutoff_new) or (prev_codes and code not in prev_codes))
-        issuer = detect_issuer(name, full_name)
+        issuer = prev_e.get("issuer") or detect_issuer(name, full_name)
 
         etfs[code] = {
             "code": code,
             "name": name,
             "full_name": full_name,
             "market": market,
-            "fund_type": (m_twse.get("基金類型") if m_twse else None) or ("主動式 ETF" if code.endswith("A") else "指數股票型基金"),
+            "fund_type": (m_twse.get("基金類型") if m_twse else None) or prev_e.get("fund_type") or ("主動式 ETF" if code.endswith("A") else "指數股票型基金"),
             "tracking_index": tracking_index,
-            "has_foreign": (m_twse.get("是否包含國外成分股") == "是") if m_twse else None,
+            "has_foreign": (m_twse.get("是否包含國外成分股") == "是") if m_twse else prev_e.get("has_foreign"),
             "issuer": issuer,
-            "manager": (m_twse.get("基金經理人") if m_twse else None) or None,
-            "custodian": (m_twse.get("保管機構") if m_twse else None) or None,
+            "manager": (m_twse.get("基金經理人") if m_twse else None) or prev_e.get("manager") or None,
+            "custodian": (m_twse.get("保管機構") if m_twse else None) or prev_e.get("custodian") or None,
             "inception_date": inc_date,
             "listing_date": list_date,
             "age_years": age_years,
             "is_new_listing": is_new,
             "close": close_p,
-            "change": q["change"] if q else None,
-            "change_pct": q["change_pct"] if q else None,
-            "volume_lots": q["volume_lots"] if q else 0,
-            "trade_value": q["trade_value"] if q else 0,
+            "change": q["change"] if q else prev_e.get("change"),
+            "change_pct": q["change_pct"] if q else prev_e.get("change_pct"),
+            "volume_lots": q["volume_lots"] if q else prev_e.get("volume_lots", 0),
+            "trade_value": q["trade_value"] if q else prev_e.get("trade_value", 0),
             "nav": nav,
             "prev_nav": prev_nav,
             "nav_change": nav_chg,
@@ -1431,37 +1562,64 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             "premium_discount_pct": prem_disc,
             "issued_units": int(units) if units else None,
             "aum_billion": aum_bn,
-            "mgmt_fee": m_mdj.get("mgmt_fee"),
-            "ter": m_mdj.get("ter"),  # Strictly SITCA TER; None if unavailable
-            "dividend_yield": m_mdj.get("dividend_yield"),
-            "dividend_freq": None,
-            "dividend_12m": None,
-            "ret_1m": None,
-            "ret_3m": None,
-            "ret_6m": None,
-            "ret_1y": m_mdj.get("mdj_ret_1y"),
-            "ret_3y": None,
-            "ret_5y": None,
-            "ret_source": "MoneyDJ 含息參考（待 Yahoo 逐檔還原）" if m_mdj.get("mdj_ret_1y") is not None else None,
-            "volatility_1y": None,
-            "mdd_1y": None,
-            "mdd_5y": None,
-            "tsmc_weight": None,
-            "top10_weight_sum": None,
+            "mgmt_fee": m_mdj.get("mgmt_fee") if m_mdj.get("mgmt_fee") is not None else prev_e.get("mgmt_fee"),
+            "ter": m_mdj.get("ter") if m_mdj.get("ter") is not None else prev_e.get("ter"),  # Strictly SITCA TER; None if unavailable
+            "dividend_yield": m_mdj.get("dividend_yield") if m_mdj.get("dividend_yield") is not None else prev_e.get("dividend_yield"),
+            "dividend_freq": prev_e.get("dividend_freq"),
+            "dividend_12m": prev_e.get("dividend_12m"),
+            "ret_1m": prev_e.get("ret_1m"),
+            "ret_3m": prev_e.get("ret_3m"),
+            "ret_6m": prev_e.get("ret_6m"),
+            "ret_1y": prev_e.get("ret_1y") if prev_e.get("ret_1y") is not None else m_mdj.get("mdj_ret_1y"),
+            "ret_3y": prev_e.get("ret_3y"),
+            "ret_5y": prev_e.get("ret_5y"),
+            "ret_source": prev_e.get("ret_source") or ("MoneyDJ 含息參考（待 Yahoo 逐檔還原）" if m_mdj.get("mdj_ret_1y") is not None else None),
+            "volatility_1y": prev_e.get("volatility_1y"),
+            "mdd_1y": prev_e.get("mdd_1y"),
+            "mdd_5y": prev_e.get("mdd_5y"),
+            "history_start": prev_e.get("history_start"),
+            "splits": prev_e.get("splits") or [],
+            "tsmc_weight": prev_e.get("tsmc_weight"),
+            "top10_weight_sum": prev_e.get("top10_weight_sum"),
             "insti": insti_map.get(code),
             "tdcc": tdcc_map.get(code),
             "data_date": data_date,
         }
 
-    # 3. Pick top ETFs by AUM + CORE_ETFS for deep enrichment (MoneyDJ holdings + Yahoo 5Y total return)
+    # 3. Pick top ETFs by AUM + CORE_ETFS for enrichment
+    report(f"已整理 {len(etfs)} 檔上市櫃 ETF，正在同步持股與還原報酬…", 58)
     sorted_by_aum = sorted(etfs.values(), key=lambda x: (x.get("aum_billion") or 0), reverse=True)
-    enrich_codes = list(dict.fromkeys([c for c in CORE_ETFS if c in etfs] + [e["code"] for e in sorted_by_aum[:110]]))
-    if verbose:
-        print(f"[Updater] Found {len(etfs)} live ETFs. Deep-enriching {len(enrich_codes)} top/core ETFs...")
+    target_enrich_codes = list(dict.fromkeys([c for c in CORE_ETFS if c in etfs] + [e["code"] for e in sorted_by_aum[:110]]))
 
-    # Load previous holdings snapshot for daily add/drop comparison
-    prev_holdings_db = load_json("etf_holdings.json", {})
     holdings_db = dict(prev_holdings_db) if isinstance(prev_holdings_db, dict) else {}
+    etf_history_cache: Dict[str, Dict[str, Any]] = dict(prev_etf_history) if isinstance(prev_etf_history, dict) else {}
+
+    if quick:
+        # Incrementally append today's official quote bar onto cached ETF histories & refresh metrics in memory
+        for code, hc in etf_history_cache.items():
+            if code not in etfs:
+                continue
+            q = quote_map.get(code)
+            e = etfs[code]
+            if q and q.get("close"):
+                bars_recent = _upsert_daily_bar(hc.get("bars_recent") or [], data_date, q, max_len=260)
+                hc["bars_recent"] = bars_recent
+                if hc.get("bars_weekly"):
+                    hc["bars_weekly"] = _upsert_daily_bar(hc["bars_weekly"], data_date, q, max_len=280)
+                tr_recent = compute_total_return_metrics(bars_recent)
+                for k in ("ret_1m", "ret_3m", "ret_6m", "ret_1y", "volatility_1y", "mdd_1y"):
+                    if tr_recent.get(k) is not None:
+                        e[k] = tr_recent[k]
+            if e.get("dividend_12m") and e.get("close") and e["close"] > 0:
+                e["dividend_yield"] = round(e["dividend_12m"] / e["close"] * 100.0, 2)
+        # Only fetch MoneyDJ/Yahoo for genuinely missing ETFs (capped at 6 per quick run)
+        enrich_codes = [c for c in target_enrich_codes if c not in holdings_db or c not in etf_history_cache][:6]
+        if verbose:
+            print(f"[Updater] Quick mode: reused {len(etf_history_cache)} cached ETF histories, enriching {len(enrich_codes)} missing ETFs...")
+    else:
+        enrich_codes = target_enrich_codes
+        if verbose:
+            print(f"[Updater] Full mode: deep-enriching {len(enrich_codes)} top/core ETFs...")
 
     def enrich_one_etf(code: str) -> Tuple[str, Dict[str, Any], Optional[Dict[str, Any]]]:
         mdj = fetch_moneydj_etf_detail(code)
@@ -1473,100 +1631,100 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             yh = fetch_yahoo_history(alt_sym, "5y", "1d")
         return code, mdj, yh
 
-    etf_history_cache: Dict[str, Dict[str, Any]] = {}
-    with ThreadPoolExecutor(max_workers=16) as ex:
-        futs = [ex.submit(enrich_one_etf, c) for c in enrich_codes]
-        for fut in as_completed(futs):
-            try:
-                code, mdj, yh = fut.result()
-            except Exception:
-                continue
-            e = etfs[code]
-            if mdj.get("issuer"):
-                e["issuer"] = mdj["issuer"]
-            if mdj.get("tracking_index") and not e.get("tracking_index"):
-                e["tracking_index"] = mdj["tracking_index"]
-            if mdj.get("dividend_freq"):
-                e["dividend_freq"] = mdj["dividend_freq"]
-            if mdj.get("mgmt_fee") is not None and e.get("mgmt_fee") is None:
-                e["mgmt_fee"] = mdj["mgmt_fee"]
-            if mdj.get("ter") is not None and e.get("ter") is None:
-                e["ter"] = mdj["ter"]
-            if mdj.get("inception_date") and not e.get("inception_date"):
-                e["inception_date"] = mdj["inception_date"]
+    if enrich_codes:
+        with ThreadPoolExecutor(max_workers=6 if quick else 8) as ex:
+            futs = [ex.submit(enrich_one_etf, c) for c in enrich_codes]
+            for fut in as_completed(futs):
+                try:
+                    code, mdj, yh = fut.result()
+                except Exception:
+                    continue
+                e = etfs[code]
+                if mdj.get("issuer"):
+                    e["issuer"] = mdj["issuer"]
+                if mdj.get("tracking_index") and not e.get("tracking_index"):
+                    e["tracking_index"] = mdj["tracking_index"]
+                if mdj.get("dividend_freq"):
+                    e["dividend_freq"] = mdj["dividend_freq"]
+                if mdj.get("mgmt_fee") is not None and e.get("mgmt_fee") is None:
+                    e["mgmt_fee"] = mdj["mgmt_fee"]
+                if mdj.get("ter") is not None and e.get("ter") is None:
+                    e["ter"] = mdj["ter"]
+                if mdj.get("inception_date") and not e.get("inception_date"):
+                    e["inception_date"] = mdj["inception_date"]
 
-            # Top-10 holdings & daily snapshot diff
-            new_h = mdj.get("holdings") or []
-            if new_h:
-                tsmc_w = next((h["weight"] for h in new_h if h.get("code") == "2330" or "台積電" in h.get("name", "")), 0.0)
-                e["tsmc_weight"] = round(tsmc_w, 2) if tsmc_w > 0 else 0.0
-                e["top10_weight_sum"] = round(sum(h["weight"] for h in new_h), 2)
+                # Top-10 holdings & daily snapshot diff
+                new_h = mdj.get("holdings") or []
+                if new_h:
+                    tsmc_w = next((h["weight"] for h in new_h if h.get("code") == "2330" or "台積電" in h.get("name", "")), 0.0)
+                    e["tsmc_weight"] = round(tsmc_w, 2) if tsmc_w > 0 else 0.0
+                    e["top10_weight_sum"] = round(sum(h["weight"] for h in new_h), 2)
 
-                prev_entry = holdings_db.get(code) or {}
-                prev_h = prev_entry.get("holdings") or []
-                diff_log = list(prev_entry.get("diff_log") or [])
-                if prev_h and prev_entry.get("snapshot_date") != data_date:
-                    prev_keys = {h.get("code") or h.get("name"): h for h in prev_h}
-                    curr_keys = {h.get("code") or h.get("name"): h for h in new_h}
-                    added = [curr_keys[k]["name"] for k in curr_keys if k not in prev_keys]
-                    removed = [prev_keys[k]["name"] for k in prev_keys if k not in curr_keys]
-                    if added or removed:
-                        diff_log.insert(0, {"date": data_date, "added": added, "removed": removed})
-                        diff_log = diff_log[:20]
+                    prev_entry = holdings_db.get(code) or {}
+                    prev_h = prev_entry.get("holdings") or []
+                    diff_log = list(prev_entry.get("diff_log") or [])
+                    if prev_h and prev_entry.get("snapshot_date") != data_date:
+                        prev_keys = {h.get("code") or h.get("name"): h for h in prev_h}
+                        curr_keys = {h.get("code") or h.get("name"): h for h in new_h}
+                        added = [curr_keys[k]["name"] for k in curr_keys if k not in prev_keys]
+                        removed = [prev_keys[k]["name"] for k in prev_keys if k not in curr_keys]
+                        if added or removed:
+                            diff_log.insert(0, {"date": data_date, "added": added, "removed": removed})
+                            diff_log = diff_log[:20]
 
-                holdings_db[code] = {
-                    "code": code,
-                    "snapshot_date": data_date,
-                    "holdings_date": mdj.get("holdings_date") or data_date,
-                    "holdings": new_h,
-                    "sectors": mdj.get("sectors") or [],
-                    "diff_log": diff_log,
-                    "source": mdj.get("source"),
-                    "note": "僅前十大成分股快照比對（非全持股明細）",
-                }
+                    holdings_db[code] = {
+                        "code": code,
+                        "snapshot_date": data_date,
+                        "holdings_date": mdj.get("holdings_date") or data_date,
+                        "holdings": new_h,
+                        "sectors": mdj.get("sectors") or [],
+                        "diff_log": diff_log,
+                        "source": mdj.get("source"),
+                        "note": "僅前十大成分股快照比對（非全持股明細）",
+                    }
 
-            # Yahoo split + dividend adjusted total returns & fill-dividend records
-            if yh and yh.get("bars"):
-                tr = compute_total_return_metrics(yh["bars"])
-                for k in ("ret_1m", "ret_3m", "ret_6m", "ret_1y", "ret_3y", "ret_5y", "volatility_1y", "mdd_1y", "mdd_5y", "history_start"):
-                    if tr.get(k) is not None:
-                        e[k] = tr[k]
-                e["ret_source"] = "Yahoo Finance 含息還原（已處理分割與配息再投入）"
-                e["splits"] = yh.get("splits") or []
+                # Yahoo split + dividend adjusted total returns & fill-dividend records
+                if yh and yh.get("bars"):
+                    tr = compute_total_return_metrics(yh["bars"])
+                    for k in ("ret_1m", "ret_3m", "ret_6m", "ret_1y", "ret_3y", "ret_5y", "volatility_1y", "mdd_1y", "mdd_5y", "history_start"):
+                        if tr.get(k) is not None:
+                            e[k] = tr[k]
+                    e["ret_source"] = "Yahoo Finance 含息還原（已處理分割與配息再投入）"
+                    e["splits"] = yh.get("splits") or []
 
-                # Trailing 12M dividends
-                cutoff_1y = (now_tst - timedelta(days=366)).strftime("%Y-%m-%d")
-                divs = yh.get("dividends") or []
-                divs_12m = [d for d in divs if d["date"] >= cutoff_1y]
-                if divs_12m:
-                    d12_sum = round(sum(d["amount"] for d in divs_12m), 4)
-                    e["dividend_12m"] = d12_sum
-                    if e.get("close") and e["close"] > 0:
-                        e["dividend_yield"] = round(d12_sum / e["close"] * 100.0, 2)
-                    # Infer dividend frequency if missing
-                    if not e.get("dividend_freq"):
-                        cnt = len(divs_12m)
-                        if cnt >= 10:
-                            e["dividend_freq"] = "月配"
-                        elif cnt >= 5:
-                            e["dividend_freq"] = "雙月配"
-                        elif cnt >= 3:
-                            e["dividend_freq"] = "季配"
-                        elif cnt == 2:
-                            e["dividend_freq"] = "半年配"
-                        elif cnt == 1:
-                            e["dividend_freq"] = "年配"
+                    # Trailing 12M dividends
+                    cutoff_1y = (now_tst - timedelta(days=366)).strftime("%Y-%m-%d")
+                    divs = yh.get("dividends") or []
+                    divs_12m = [d for d in divs if d["date"] >= cutoff_1y]
+                    if divs_12m:
+                        d12_sum = round(sum(d["amount"] for d in divs_12m), 4)
+                        e["dividend_12m"] = d12_sum
+                        if e.get("close") and e["close"] > 0:
+                            e["dividend_yield"] = round(d12_sum / e["close"] * 100.0, 2)
+                        # Infer dividend frequency if missing
+                        if not e.get("dividend_freq"):
+                            cnt = len(divs_12m)
+                            if cnt >= 10:
+                                e["dividend_freq"] = "月配"
+                            elif cnt >= 5:
+                                e["dividend_freq"] = "雙月配"
+                            elif cnt >= 3:
+                                e["dividend_freq"] = "季配"
+                            elif cnt == 2:
+                                e["dividend_freq"] = "半年配"
+                            elif cnt == 1:
+                                e["dividend_freq"] = "年配"
 
-                fill_recs = compute_fill_dividend_records(yh["bars"], divs)
-                # Store compact history (monthly/weekly/daily recent 180d + monthly 5Y) for fast chart & compare
-                etf_history_cache[code] = {
-                    "symbol": yh["symbol"],
-                    "bars_recent": yh["bars"][-260:],
-                    "bars_weekly": yh["bars"][::5] + ([yh["bars"][-1]] if len(yh["bars"]) % 5 != 1 else []),
-                    "dividends": divs[:24],
-                    "splits": yh.get("splits") or [],
-                    "fill_records": fill_recs,
-                }
+                    fill_recs = compute_fill_dividend_records(yh["bars"], divs)
+                    # Store compact history (monthly/weekly/daily recent 180d + monthly 5Y) for fast chart & compare
+                    etf_history_cache[code] = {
+                        "symbol": yh["symbol"],
+                        "bars_recent": yh["bars"][-260:],
+                        "bars_weekly": yh["bars"][::5] + ([yh["bars"][-1]] if len(yh["bars"]) % 5 != 1 else []),
+                        "dividends": divs[:24],
+                        "splits": yh.get("splits") or [],
+                        "fill_records": fill_recs,
+                    }
 
     # Apply multi-tag classification to ALL ETFs
     for code, e in etfs.items():
@@ -1731,10 +1889,8 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             "months": months,  # [Jan..Dec] per share (1張 = ×1000)
         }
 
-    # 6. Full-Market MA Bullish Screener (v1.5) — fetch 7mo daily unadjusted close for active stocks + ETFs
-    if verbose:
-        print(f"[Updater] Building MA Bullish Screener across active TWSE/TPEx stocks & ETFs...")
-    # Pick top 240 most active stocks by trade value + CORE_STOCKS + top 100 ETFs
+    # 6. Full-Market MA Bullish Screener (v1.5)
+    report("正在更新均線多頭排列與市場寬度指標…", 76)
     stock_candidates = [
         q for c, q in quote_map.items()
         if c not in etfs and re.match(r"^\d{4}$", c) and (q.get("close") or 0) > 5
@@ -1742,32 +1898,77 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
     stock_candidates.sort(key=lambda x: x.get("trade_value") or 0, reverse=True)
     screener_stock_codes = list(dict.fromkeys([c for c in CORE_STOCKS if c in quote_map] + [s["code"] for s in stock_candidates[:230]]))
 
-    stock_bars_map: Dict[str, List[Dict[str, Any]]] = {}
+    stock_bars_map: Dict[str, List[Dict[str, Any]]] = dict(prev_stock_bars_file.get("bars") or {})
+    ma_close_cache: Dict[str, Dict[str, Any]] = dict(prev_ma_close_file.get("closes") or {})
+
     def fetch_stock_7mo(code: str) -> Tuple[str, Optional[Dict[str, Any]]]:
         q = quote_map.get(code) or {}
         suf = ".TW" if q.get("market") == "上市" else ".TWO"
         return code, fetch_yahoo_history(f"{code}{suf}", "1y", "1d")
 
-    with ThreadPoolExecutor(max_workers=20) as ex:
-        futs = [ex.submit(fetch_stock_7mo, c) for c in screener_stock_codes]
-        for fut in as_completed(futs):
-            try:
-                c, yh = fut.result()
-                if yh and yh.get("bars"):
-                    stock_bars_map[c] = yh["bars"]
-            except Exception:
-                pass
+    if quick:
+        # Update cached core stock bars & compact close cache incrementally from fresh daily quotes
+        for c in list(stock_bars_map.keys()):
+            q = quote_map.get(c)
+            if q and q.get("close"):
+                stock_bars_map[c] = _upsert_daily_bar(stock_bars_map[c], data_date, q, max_len=260)
+        for c, entry in list(ma_close_cache.items()):
+            q = quote_map.get(c)
+            if q and q.get("close") and q["close"] > 0:
+                vals = list(entry.get("values") or [])
+                last_dt = entry.get("last_date") or ""
+                cl = round(float(q["close"]), 2)
+                if last_dt == data_date and vals:
+                    vals[-1] = cl
+                elif data_date > last_dt:
+                    vals.append(cl)
+                ma_close_cache[c] = {"last_date": max(last_dt, data_date), "values": vals[-130:]}
+        # If core stock cache is empty, fetch core stocks once
+        missing_core = [c for c in CORE_STOCKS if c in quote_map and c not in stock_bars_map]
+        if missing_core:
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                futs = [ex.submit(fetch_stock_7mo, c) for c in missing_core[:25]]
+                for fut in as_completed(futs):
+                    try:
+                        c, yh = fut.result()
+                        if yh and yh.get("bars"):
+                            stock_bars_map[c] = yh["bars"][-260:]
+                    except Exception:
+                        pass
+    else:
+        with ThreadPoolExecutor(max_workers=10) as ex:
+            futs = [ex.submit(fetch_stock_7mo, c) for c in screener_stock_codes]
+            for fut in as_completed(futs):
+                try:
+                    c, yh = fut.result()
+                    if yh and yh.get("bars"):
+                        bars = yh["bars"]
+                        if c in CORE_STOCKS:
+                            stock_bars_map[c] = bars[-260:]
+                        ma_close_cache[c] = {
+                            "last_date": bars[-1]["date"],
+                            "values": [b["close"] for b in bars[-130:]],
+                        }
+                except Exception:
+                    pass
 
-    # Combine ETF bars (from etf_history_cache) + stock bars to compute MA5/10/20/60/120
+    # Sync core stock closes into ma_close_cache too
+    for c, bars in stock_bars_map.items():
+        if bars:
+            ma_close_cache[c] = {
+                "last_date": bars[-1]["date"],
+                "values": [b["close"] for b in bars[-130:]],
+            }
+
+    # Combine ETF bars (from etf_history_cache) + stock close series to compute MA5/10/20/60/120
     ma_items = []
     above_ma60_cnt = 0
     ma60_total_cnt = 0
 
-    def evaluate_ma(code: str, bars: List[Dict[str, Any]], is_etf: bool) -> Optional[Dict[str, Any]]:
+    def evaluate_ma_closes(code: str, closes: List[float], is_etf: bool) -> Optional[Dict[str, Any]]:
         nonlocal above_ma60_cnt, ma60_total_cnt
-        if len(bars) < 25:
+        if len(closes) < 25:
             return None
-        closes = [b["close"] for b in bars]
         c = closes[-1]
         if not c or c <= 0:
             return None
@@ -1826,12 +2027,15 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             "strength": strength,
         }
 
-    for c, bars in stock_bars_map.items():
-        item = evaluate_ma(c, bars, is_etf=False)
+    for c, entry in ma_close_cache.items():
+        if c in etfs:
+            continue
+        item = evaluate_ma_closes(c, entry.get("values") or [], is_etf=False)
         if item:
             ma_items.append(item)
     for c, hc in etf_history_cache.items():
-        item = evaluate_ma(c, hc["bars_recent"], is_etf=True)
+        closes = [b["close"] for b in (hc.get("bars_recent") or []) if b.get("close")]
+        item = evaluate_ma_closes(c, closes, is_etf=True)
         if item:
             ma_items.append(item)
 
@@ -1839,20 +2043,23 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
     above_ma60_ratio = round(above_ma60_cnt / max(1, ma60_total_cnt) * 100.0, 1)
 
     # 7. Market Risk Thermometer (15 real indicators)
+    report("正在計算 15 項大盤風險溫度計與搜尋索引…", 86)
+    twse_quotes_clean = [q for q in twse_quotes if valid_sec_re.match(str(q.get("Code", "")).strip())]
+    tpex_quotes_clean = [q for q in tpex_quotes if valid_sec_re.match(str(q.get("SecuritiesCompanyCode", "")).strip())]
     market_risk = build_market_risk_thermometer(
         twii_hist=twii_hist,
         vix_hist=vix_hist,
         irx_hist=irx_hist,
         tpex_idx_rows=bulk.get("tpex_index"),
-        twse_quotes=twse_quotes,
-        tpex_quotes=tpex_quotes,
+        twse_quotes=twse_quotes_clean,
+        tpex_quotes=tpex_quotes_clean,
         bfi82u=bulk.get("twse_bfi82u"),
         mi_margn=bulk.get("twse_margn"),
         above_ma60_ratio=above_ma60_ratio,
         data_date=data_date,
     )
 
-    # 8. Build Unified Search Index (ALL listed + OTC stocks + ALL ETFs)
+    # 8. Build Unified Search Index (ALL listed + OTC stocks + ALL ETFs, excluding warrants)
     stocks_index = []
     seen_idx = set()
     for code, e in sorted(etfs.items()):
@@ -1873,8 +2080,7 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
     for code, q in sorted(quote_map.items()):
         if code in seen_idx:
             continue
-        # Keep regular stocks (4 digits) & TDR/KY
-        if not re.match(r"^\d{4,6}[A-Z]?$", code):
+        if not valid_sec_re.match(code):
             continue
         v = val_map.get(code) or {}
         stocks_index.append({
@@ -1891,7 +2097,8 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
             "volume_lots": q.get("volume_lots", 0),
         })
 
-    # 9. Save all snapshots
+    # 9. Save all snapshots (compact JSON for large files to save disk/RAM on cloud free tiers)
+    report("正在寫入最新盤後資料庫快照…", 94)
     save_json("etf_catalog.json", {
         "data_date": data_date,
         "updated_at": now_tst.strftime("%Y-%m-%d %H:%M:%S"),
@@ -1901,10 +2108,10 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
         "etfs": etfs,
     })
     save_json("etf_holdings.json", holdings_db)
-    save_json("etf_history.json", etf_history_cache)
+    save_json("etf_history.json", etf_history_cache, compact=True)
     save_json("nav_history.json", nav_hist)
     save_json("stocks_index.json", {"data_date": data_date, "count": len(stocks_index), "items": stocks_index})
-    save_json("quotes_map.json", {"data_date": data_date, "quotes": quote_map, "valuation": val_map, "insti": insti_map, "tdcc": tdcc_map})
+    save_json("quotes_map.json", {"data_date": data_date, "quotes": quote_map, "valuation": val_map, "insti": insti_map, "tdcc": tdcc_map}, compact=True)
     save_json("dividend_calendar.json", {
         "data_date": data_date,
         "announced": announced_divs,
@@ -1914,21 +2121,24 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
     save_json("market_risk.json", market_risk)
     save_json("ma_screener.json", {
         "data_date": data_date,
-        "scanned_count": len(stock_bars_map) + len(etf_history_cache),
+        "scanned_count": len(ma_close_cache) + len(etf_history_cache),
         "matched_count": len(ma_items),
         "price_basis": "盤後未還原收盤價（證交所＋櫃買中心每日收盤行情）",
         "items": ma_items,
     })
+    save_json("ma_close_cache.json", {"data_date": data_date, "closes": ma_close_cache}, compact=True)
 
     # Save compact recent bars for core stocks (backup if FinMind hits rate limit)
     core_stock_bars = {c: stock_bars_map[c][-260:] for c in CORE_STOCKS if c in stock_bars_map}
-    save_json("stock_bars_cache.json", {"data_date": data_date, "bars": core_stock_bars})
+    save_json("stock_bars_cache.json", {"data_date": data_date, "bars": core_stock_bars}, compact=True)
 
     elapsed = round(time.time() - t0, 1)
     meta = {
         "version": "v1.5",
         "data_date": data_date,
         "updated_at": now_tst.strftime("%Y-%m-%d %H:%M:%S TST"),
+        "update_mode": "quick" if quick else "full",
+        "warnings": warnings,
         "etf_count": len(etfs),
         "security_count": len(stocks_index),
         "enriched_etf_count": len(etf_history_cache),
@@ -1939,10 +2149,14 @@ def run_full_update(verbose: bool = True) -> Dict[str, Any]:
         "schedule_note": "每日盤後約 17:30／18:30 自動更新上市櫃行情與 ETF 名單",
     }
     save_json("meta.json", meta)
+    gc.collect()
+    report(f"更新完成（{elapsed}s）！資料日期 {data_date}", 100)
     if verbose:
-        print(f"[Updater] Done in {elapsed}s! ETFs={len(etfs)}, Securities={len(stocks_index)}, MA_matches={len(ma_items)}, Risk={market_risk['score']}({market_risk['zone']})")
+        print(f"[Updater] Done in {elapsed}s! ETFs={len(etfs)}, Securities={len(stocks_index)}, MA_matches={len(ma_items)}, Risk={market_risk['score']}({market_risk['zone']}), warnings={warnings}")
     return meta
 
 
 if __name__ == "__main__":
-    run_full_update(verbose=True)
+    import sys
+    full_flag = "--full" in sys.argv
+    run_full_update(verbose=True, quick=not full_flag)

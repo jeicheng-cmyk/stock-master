@@ -8,6 +8,7 @@
 import asyncio
 import threading
 import time
+import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -36,6 +37,7 @@ from backend.data_updater import (
     run_full_update,
 )
 from backend.live_fetcher import (
+    clear_live_cache,
     ensure_etf_enriched,
     get_history_for_ticker,
     get_stock_chips_and_news,
@@ -75,6 +77,12 @@ class DataStore:
         self.ma_screener: Dict[str, Any] = {}
         self.stock_bars_cache: Dict[str, Any] = {}
         self.updating = False
+        self.update_stage = ""
+        self.update_progress = 0
+        self.last_update_status = "idle"  # idle | running | success | error
+        self.last_update_error: Optional[str] = None
+        self.last_update_warnings: List[str] = []
+        self.last_update_elapsed: Optional[float] = None
         self.reload()
 
     def reload(self) -> None:
@@ -97,6 +105,7 @@ class DataStore:
             self.ma_screener = load_json("ma_screener.json", {"items": []})
             sbc = load_json("stock_bars_cache.json", {"bars": {}})
             self.stock_bars_cache = sbc.get("bars") or {}
+            clear_live_cache()
 
     @property
     def etfs(self) -> Dict[str, Dict[str, Any]]:
@@ -106,8 +115,68 @@ class DataStore:
 STORE = DataStore()
 
 
+def _expected_latest_trading_date(now_tst: datetime) -> str:
+    """Estimate the most recent Taiwan trading day whose post-market data should be available."""
+    d = now_tst.date()
+    # Before 18:30 TST on a weekday, latest completed post-market date is the previous weekday
+    if now_tst.weekday() < 5 and (now_tst.hour < 18 or (now_tst.hour == 18 and now_tst.minute < 30)):
+        d -= timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d.strftime("%Y-%m-%d")
+
+
+def _start_update_job(quick: bool = True, reason: str = "manual") -> bool:
+    with STORE.lock:
+        if STORE.updating:
+            return False
+        STORE.updating = True
+        STORE.last_update_status = "running"
+        STORE.last_update_error = None
+        STORE.last_update_warnings = []
+        STORE.update_stage = "正在準備連線官方盤後資料源…"
+        STORE.update_progress = 3
+
+    def _on_progress(stage: str, pct: int) -> None:
+        STORE.update_stage = stage
+        STORE.update_progress = pct
+
+    def _job() -> None:
+        try:
+            print(f"[Refresh] Starting ({reason}, quick={quick})...")
+            meta = run_full_update(verbose=True, quick=quick, progress_cb=_on_progress)
+            STORE.reload()
+            STORE.last_update_status = "success"
+            STORE.last_update_error = None
+            STORE.last_update_warnings = meta.get("warnings") or []
+            STORE.last_update_elapsed = meta.get("elapsed_sec")
+            STORE.update_progress = 100
+            STORE.update_stage = f"更新完成（資料日期 {meta.get('data_date')}）"
+        except Exception as exc:
+            traceback.print_exc()
+            STORE.last_update_status = "error"
+            STORE.last_update_error = str(exc) or "盤後資料更新發生未知錯誤"
+            STORE.update_stage = "更新失敗"
+        finally:
+            STORE.updating = False
+
+    threading.Thread(target=_job, daemon=True).start()
+    return True
+
+
 async def _daily_scheduler_loop() -> None:
-    """Background daily post-market auto-update at 17:35 and 18:35 TST on weekdays."""
+    """Startup staleness check + background daily post-market auto-update at 17:35 and 18:35 TST on weekdays."""
+    # Gentle startup catch-up for ephemeral cloud hosts (e.g. Render free tier cold start)
+    await asyncio.sleep(6)
+    try:
+        now = datetime.now(TST)
+        expected = _expected_latest_trading_date(now)
+        cur_date = str(STORE.meta.get("data_date") or "")
+        if cur_date < expected and not STORE.updating:
+            _start_update_job(quick=True, reason=f"startup-catchup({cur_date}->{expected})")
+    except Exception:
+        pass
+
     last_run_key = ""
     while True:
         await asyncio.sleep(60)
@@ -120,14 +189,7 @@ async def _daily_scheduler_loop() -> None:
                 slot = f"{now.strftime('%Y-%m-%d')}-1830"
             if slot and slot != last_run_key and not STORE.updating:
                 last_run_key = slot
-                STORE.updating = True
-                try:
-                    await asyncio.to_thread(run_full_update, False)
-                    STORE.reload()
-                except Exception:
-                    pass
-                finally:
-                    STORE.updating = False
+                _start_update_job(quick=True, reason=f"scheduler-{slot}")
 
 
 @app.on_event("startup")
@@ -146,6 +208,15 @@ def api_meta() -> Dict[str, Any]:
         "etf_count": len(STORE.etfs),
         "security_count": len(STORE.stocks_index),
         "updating": STORE.updating,
+        "update_status": {
+            "updating": STORE.updating,
+            "status": STORE.last_update_status,
+            "stage": STORE.update_stage,
+            "progress": STORE.update_progress,
+            "error": STORE.last_update_error,
+            "warnings": STORE.last_update_warnings,
+            "elapsed_sec": STORE.last_update_elapsed,
+        },
         "market_risk_banner": {
             "score": STORE.market_risk.get("score"),
             "zone": STORE.market_risk.get("zone"),
@@ -159,20 +230,22 @@ def api_meta() -> Dict[str, Any]:
 
 
 @app.post("/api/admin/refresh")
-def api_trigger_refresh() -> Dict[str, Any]:
-    if STORE.updating:
-        return {"status": "already_running"}
-    STORE.updating = True
-
-    def _job() -> None:
-        try:
-            run_full_update(False)
-            STORE.reload()
-        finally:
-            STORE.updating = False
-
-    threading.Thread(target=_job, daemon=True).start()
-    return {"status": "started", "message": "已開始執行盤後資料更新，約需 30–45 秒。"}
+def api_trigger_refresh(mode: str = Query("quick", description="quick|full")) -> Dict[str, Any]:
+    quick = mode != "full"
+    started = _start_update_job(quick=quick, reason=f"manual-{mode}")
+    if not started:
+        return {
+            "status": "already_running",
+            "message": f"盤後資料正在同步中（{STORE.update_stage or '處理中'} {STORE.update_progress}%），完成後畫面會自動更新…",
+            "progress": STORE.update_progress,
+            "stage": STORE.update_stage,
+        }
+    est = "10–25 秒" if quick else "2–4 分鐘"
+    return {
+        "status": "started",
+        "mode": "quick" if quick else "full",
+        "message": f"已開始同步最新盤後資料（約需 {est}），完成後將自動刷新畫面…",
+    }
 
 
 @app.post("/api/admin/reload")

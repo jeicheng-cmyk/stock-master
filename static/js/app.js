@@ -7,7 +7,9 @@ window.AppRouter = (() => {
 
   let metaGlobal = {};
   let currentRoute = "stock-overview";
+  let currentRouteParams = {};
   let currentStockCode = "2330";
+  let refreshPollTimer = null;
 
   const mainEl = document.getElementById("main-content");
   const sidebarEl = document.getElementById("sidebar");
@@ -35,8 +37,98 @@ window.AppRouter = (() => {
     if (el) el.textContent = String(getWatchlist().length);
   }
 
+  function applyMetaToChrome(meta) {
+    if (!meta) return;
+    metaGlobal = meta;
+    const etfCnt = meta.etf_count || 0;
+    const elSideCnt = document.getElementById("sidebar-etf-count");
+    const elMqCnt = document.getElementById("mq-etf-count");
+    if (elSideCnt) elSideCnt.textContent = String(etfCnt);
+    if (elMqCnt) elMqCnt.textContent = String(etfCnt);
+    const dd = meta.data_date || "--";
+    const elSideDate = document.getElementById("sidebar-data-date");
+    const elTopDate = document.getElementById("topbar-data-date");
+    if (elSideDate) elSideDate.textContent = dd;
+    if (elTopDate) elTopDate.textContent = dd;
+    const rb = meta.market_risk_banner || {};
+    const rp = document.getElementById("sidebar-risk-pill");
+    if (rp && rb.score != null) {
+      rp.textContent = `${rb.score} ${rb.zone}`;
+      rp.style.background = rb.zone_color || "#1d4ed8";
+      rp.style.color = "#fff";
+    }
+  }
+
+  function setRefreshBtnState(updating, pct = 0, stage = "") {
+    const btn = document.getElementById("btn-manual-refresh");
+    if (!btn) return;
+    if (updating) {
+      btn.disabled = true;
+      btn.textContent = pct > 0 ? `↻ 同步中 ${pct}%…` : "↻ 同步盤後資料中…";
+      btn.title = stage || "正在同步最新盤後資料…";
+    } else {
+      btn.disabled = false;
+      btn.textContent = "↻ 同步盤後資料";
+      btn.title = "立即重新同步盤後資料";
+    }
+  }
+
+  function watchRefreshProgress(silentStart = false) {
+    if (refreshPollTimer) return;
+    let attempts = 0;
+    const maxAttempts = 120; // ~3 minutes cap
+
+    const pollOnce = async () => {
+      attempts += 1;
+      try {
+        const meta = await get(`/api/meta?_t=${Date.now()}`);
+        const us = meta.update_status || {};
+        if (meta.updating) {
+          setRefreshBtnState(true, us.progress || 0, us.stage || "");
+          if (attempts >= maxAttempts) {
+            clearInterval(refreshPollTimer);
+            refreshPollTimer = null;
+            setRefreshBtnState(false);
+            toast("背景更新時間較長，請稍後重新整理頁面確認最新日期");
+          }
+          return;
+        }
+        // Finished!
+        clearInterval(refreshPollTimer);
+        refreshPollTimer = null;
+        setRefreshBtnState(false);
+        const prevDate = metaGlobal.data_date;
+        applyMetaToChrome(meta);
+
+        if (us.status === "error") {
+          toast("更新失敗：" + (us.error || "無法連線至官方資料源，請稍後重試"));
+        } else {
+          const dd = meta.data_date || "--";
+          const sec = us.elapsed_sec != null ? `（耗時 ${us.elapsed_sec} 秒）` : "";
+          const warnTxt = Array.isArray(us.warnings) && us.warnings.length ? `；提醒：${us.warnings[0]}` : "";
+          if (!silentStart || dd !== prevDate || us.status === "success") {
+            toast(`盤後資料已更新至 ${dd}${sec}${warnTxt}`);
+          }
+          await go(currentRoute, currentRouteParams);
+        }
+      } catch (err) {
+        if (attempts >= 5) {
+          clearInterval(refreshPollTimer);
+          refreshPollTimer = null;
+          setRefreshBtnState(false);
+          toast("檢查更新狀態失敗：" + (err.message || err));
+        }
+      }
+    };
+
+    setRefreshBtnState(true, 5, "正在連線官方資料源…");
+    refreshPollTimer = setInterval(pollOnce, 1500);
+    setTimeout(pollOnce, 800);
+  }
+
   async function go(route, params = {}) {
     currentRoute = route;
+    currentRouteParams = params || {};
     closeMobileDrawer();
     syncNavActive(route);
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -128,12 +220,15 @@ window.AppRouter = (() => {
       },
     });
 
-    // Manual refresh trigger
+    // Manual refresh trigger with live progress polling & automatic UI reload
     document.getElementById("btn-manual-refresh").addEventListener("click", async () => {
       try {
+        setRefreshBtnState(true, 3, "正在觸發盤後資料同步…");
         const res = await post("/api/admin/refresh", {});
-        toast(res.message || "已觸發盤後資料更新");
+        toast(res.message || "已開始同步盤後資料…");
+        watchRefreshProgress(false);
       } catch (e) {
+        setRefreshBtnState(false);
         toast("觸發更新失敗：" + e.message);
       }
     });
@@ -143,19 +238,10 @@ window.AppRouter = (() => {
 
     // Load global metadata (ETF count, data date, market risk banner)
     try {
-      metaGlobal = await get("/api/meta");
-      const etfCnt = metaGlobal.etf_count || 0;
-      document.getElementById("sidebar-etf-count").textContent = String(etfCnt);
-      document.getElementById("mq-etf-count").textContent = String(etfCnt);
-      const dd = metaGlobal.data_date || "--";
-      document.getElementById("sidebar-data-date").textContent = dd;
-      document.getElementById("topbar-data-date").textContent = dd;
-      const rb = metaGlobal.market_risk_banner || {};
-      const rp = document.getElementById("sidebar-risk-pill");
-      if (rp && rb.score != null) {
-        rp.textContent = `${rb.score} ${rb.zone}`;
-        rp.style.background = rb.zone_color || "#1d4ed8";
-        rp.style.color = "#fff";
+      const meta = await get(`/api/meta?_t=${Date.now()}`);
+      applyMetaToChrome(meta);
+      if (meta.updating) {
+        watchRefreshProgress(true);
       }
     } catch (_) {}
 

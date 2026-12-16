@@ -12602,5 +12602,1729 @@
     "diff_log": [],
     "source": "MoneyDJ 理財網（投信揭露資料）",
     "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00936": {
+    "code": "00936",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2618",
+        "name": "長榮航",
+        "weight": 6.59,
+        "shares": 4851000,
+        "sector": "航運業",
+        "country": "台灣"
+      },
+      {
+        "code": "5876",
+        "name": "上海商銀",
+        "weight": 6.46,
+        "shares": 4197290,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "3105",
+        "name": "穩懋",
+        "weight": 6.45,
+        "shares": 411000,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "2451",
+        "name": "創見",
+        "weight": 5.66,
+        "shares": 824000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "1477",
+        "name": "聚陽",
+        "weight": 5.21,
+        "shares": 624300,
+        "sector": "紡織纖維",
+        "country": "台灣"
+      },
+      {
+        "code": "3260",
+        "name": "威剛",
+        "weight": 4.98,
+        "shares": 601000,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "1402",
+        "name": "遠東新",
+        "weight": 4.78,
+        "shares": 6090000,
+        "sector": "紡織纖維",
+        "country": "台灣"
+      },
+      {
+        "code": "3034",
+        "name": "聯詠",
+        "weight": 4.54,
+        "shares": 339000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3005",
+        "name": "神基",
+        "weight": 4.53,
+        "shares": 1417000,
+        "sector": "電腦及週邊設備業",
+        "country": "台灣"
+      },
+      {
+        "code": "3702",
+        "name": "大聯大",
+        "weight": 4.3,
+        "shares": 1745000,
+        "sector": "電子通路業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "其他產業",
+        "weight": 11.43
+      },
+      {
+        "sector": "電子工業",
+        "weight": 10.2
+      },
+      {
+        "sector": "紡織纖維",
+        "weight": 9.99
+      },
+      {
+        "sector": "航運業",
+        "weight": 6.59
+      },
+      {
+        "sector": "金融保險",
+        "weight": 6.46
+      },
+      {
+        "sector": "電腦及週邊設備業",
+        "weight": 4.53
+      },
+      {
+        "sector": "電子通路業",
+        "weight": 4.3
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00795B": {
+    "code": "00795B",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "",
+        "name": "T 4.625 02/15/55",
+        "weight": 6.51,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.5 11/15/54",
+        "weight": 6.45,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.75 11/15/53",
+        "weight": 6.44,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.75 05/15/55",
+        "weight": 6.41,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.625 05/15/54",
+        "weight": 6.39,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.25 02/15/54",
+        "weight": 6.34,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.75 02/15/56",
+        "weight": 6.33,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.25 08/15/54",
+        "weight": 6.3,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.75 08/15/55",
+        "weight": 6.29,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4.625 11/15/55",
+        "weight": 6.17,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "其他產業",
+        "weight": 63.63
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00927": {
+    "code": "00927",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "weight": 15.66,
+        "shares": 4831000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "weight": 13.77,
+        "shares": 2532000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3711",
+        "name": "日月光投控",
+        "weight": 7.55,
+        "shares": 9645000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2303",
+        "name": "聯電",
+        "weight": 6.6,
+        "shares": 51076000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2379",
+        "name": "瑞昱",
+        "weight": 5.63,
+        "shares": 5520000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3034",
+        "name": "聯詠",
+        "weight": 5.45,
+        "shares": 7879000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3260",
+        "name": "威剛",
+        "weight": 3.79,
+        "shares": 8834182,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "5347",
+        "name": "世界",
+        "weight": 2.77,
+        "shares": 16135126,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "2451",
+        "name": "創見",
+        "weight": 2.7,
+        "shares": 7608000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "6526",
+        "name": "達發",
+        "weight": 2.44,
+        "shares": 2147000,
+        "sector": "電子工業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "電子工業",
+        "weight": 59.8
+      },
+      {
+        "sector": "其他產業",
+        "weight": 6.56
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00923": {
+    "code": "00923",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "weight": 44.91,
+        "shares": 6734000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "weight": 9.2,
+        "shares": 822000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2317",
+        "name": "鴻海",
+        "weight": 4.58,
+        "shares": 6662000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2308",
+        "name": "台達電",
+        "weight": 3.47,
+        "shares": 1134000,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "3711",
+        "name": "日月光投控",
+        "weight": 2.94,
+        "shares": 1828000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2383",
+        "name": "台光電",
+        "weight": 2.12,
+        "shares": 179000,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "2303",
+        "name": "聯電",
+        "weight": 1.65,
+        "shares": 6202000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2881",
+        "name": "富邦金",
+        "weight": 1.55,
+        "shares": 3947802,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "3037",
+        "name": "欣興",
+        "weight": 1.44,
+        "shares": 763314,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "2345",
+        "name": "智邦",
+        "weight": 1.39,
+        "shares": 263000,
+        "sector": "電子工業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "電子工業",
+        "weight": 64.67
+      },
+      {
+        "sector": "電子零組件業",
+        "weight": 7.03
+      },
+      {
+        "sector": "金融保險",
+        "weight": 1.55
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00922": {
+    "code": "00922",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "weight": 43.16,
+        "shares": 14440706,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "weight": 6.66,
+        "shares": 1327476,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2317",
+        "name": "鴻海",
+        "weight": 3.67,
+        "shares": 11910754,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2308",
+        "name": "台達電",
+        "weight": 2.8,
+        "shares": 2035339,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "3711",
+        "name": "日月光投控",
+        "weight": 2.61,
+        "shares": 3616905,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2383",
+        "name": "台光電",
+        "weight": 1.94,
+        "shares": 365559,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "2881",
+        "name": "富邦金",
+        "weight": 1.8,
+        "shares": 10226170,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2882",
+        "name": "國泰金",
+        "weight": 1.68,
+        "shares": 12377219,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2891",
+        "name": "中信金",
+        "weight": 1.67,
+        "shares": 20256454,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2303",
+        "name": "聯電",
+        "weight": 1.65,
+        "shares": 13885308,
+        "sector": "電子工業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "電子工業",
+        "weight": 57.75
+      },
+      {
+        "sector": "金融保險",
+        "weight": 5.15
+      },
+      {
+        "sector": "電子零組件業",
+        "weight": 4.74
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00939": {
+    "code": "00939",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2881",
+        "name": "富邦金",
+        "weight": 7.16,
+        "shares": 14059650,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2882",
+        "name": "國泰金",
+        "weight": 6.26,
+        "shares": 15955000,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2887",
+        "name": "台新新光金",
+        "weight": 5.81,
+        "shares": 45845690,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2886",
+        "name": "兆豐金",
+        "weight": 5.61,
+        "shares": 27569000,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2884",
+        "name": "玉山金",
+        "weight": 5.56,
+        "shares": 34139000,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2357",
+        "name": "華碩",
+        "weight": 5.39,
+        "shares": 1746000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2891",
+        "name": "中信金",
+        "weight": 5.02,
+        "shares": 20942000,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2885",
+        "name": "元大金",
+        "weight": 4.96,
+        "shares": 20837428,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2880",
+        "name": "華南金",
+        "weight": 4.92,
+        "shares": 28151330,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2603",
+        "name": "長榮",
+        "weight": 4.71,
+        "shares": 4399000,
+        "sector": "航運業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "金融保險",
+        "weight": 45.3
+      },
+      {
+        "sector": "電子工業",
+        "weight": 5.39
+      },
+      {
+        "sector": "航運業",
+        "weight": 4.71
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00944": {
+    "code": "00944",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "3293",
+        "name": "鈊象",
+        "weight": 3.23,
+        "shares": 38000,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "2027",
+        "name": "大成鋼",
+        "weight": 3.0,
+        "shares": 636000,
+        "sector": "鋼鐵工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2603",
+        "name": "長榮",
+        "weight": 2.95,
+        "shares": 111000,
+        "sector": "航運業",
+        "country": "台灣"
+      },
+      {
+        "code": "1216",
+        "name": "統一",
+        "weight": 2.94,
+        "shares": 348000,
+        "sector": "食品工業",
+        "country": "台灣"
+      },
+      {
+        "code": "1402",
+        "name": "遠東新",
+        "weight": 2.93,
+        "shares": 1087000,
+        "sector": "紡織纖維",
+        "country": "台灣"
+      },
+      {
+        "code": "2618",
+        "name": "長榮航",
+        "weight": 2.87,
+        "shares": 616000,
+        "sector": "航運業",
+        "country": "台灣"
+      },
+      {
+        "code": "3045",
+        "name": "台灣大",
+        "weight": 2.76,
+        "shares": 196000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "1102",
+        "name": "亞泥",
+        "weight": 2.65,
+        "shares": 771000,
+        "sector": "水泥工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2912",
+        "name": "統一超",
+        "weight": 2.51,
+        "shares": 114000,
+        "sector": "貿易百貨",
+        "country": "台灣"
+      },
+      {
+        "code": "5871",
+        "name": "中租-KY",
+        "weight": 2.51,
+        "shares": 248620,
+        "sector": "其他業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "航運業",
+        "weight": 5.82
+      },
+      {
+        "sector": "其他產業",
+        "weight": 3.23
+      },
+      {
+        "sector": "鋼鐵工業",
+        "weight": 3.0
+      },
+      {
+        "sector": "食品工業",
+        "weight": 2.94
+      },
+      {
+        "sector": "紡織纖維",
+        "weight": 2.93
+      },
+      {
+        "sector": "電子工業",
+        "weight": 2.76
+      },
+      {
+        "sector": "水泥工業",
+        "weight": 2.65
+      },
+      {
+        "sector": "貿易百貨",
+        "weight": 2.51
+      },
+      {
+        "sector": "其他業",
+        "weight": 2.51
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00941": {
+    "code": "00941",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "",
+        "name": "液化空氣集團",
+        "weight": 8.45,
+        "shares": 114990,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "LIN",
+        "name": "Linde",
+        "weight": 8.14,
+        "shares": 44900,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "APD",
+        "name": "Air Products and Chemicals",
+        "weight": 7.87,
+        "shares": 74700,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "4063",
+        "name": "Shin-Etsu Chemical",
+        "weight": 7.32,
+        "shares": 592400,
+        "sector": "海外股票",
+        "country": "日本"
+      },
+      {
+        "code": "",
+        "name": "巴斯夫公司",
+        "weight": 6.83,
+        "shares": 345400,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "KLAC",
+        "name": "KLA",
+        "weight": 6.67,
+        "shares": 135300,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "ASML",
+        "name": "ASML Holding",
+        "weight": 6.4,
+        "shares": 13400,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "AMAT",
+        "name": "Applied Materials",
+        "weight": 5.9,
+        "shares": 54700,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "LRCX",
+        "name": "Lam Research",
+        "weight": 5.4,
+        "shares": 84900,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "6857",
+        "name": "Advantest",
+        "weight": 4.84,
+        "shares": 82000,
+        "sector": "海外股票",
+        "country": "日本"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "海外股票",
+        "weight": 52.54
+      },
+      {
+        "sector": "其他產業",
+        "weight": 15.28
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00662": {
+    "code": "00662",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "AAPL",
+        "name": "Apple",
+        "weight": 8.48,
+        "shares": 870440,
+        "sector": "美國科技",
+        "country": "美國"
+      },
+      {
+        "code": "MSFT",
+        "name": "Microsoft",
+        "weight": 5.56,
+        "shares": 442882,
+        "sector": "美國科技",
+        "country": "美國"
+      },
+      {
+        "code": "NVDA",
+        "name": "NVIDIA",
+        "weight": 5.1,
+        "shares": 1437394,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "AMZN",
+        "name": "Amazon",
+        "weight": 4.8,
+        "shares": 643328,
+        "sector": "美國消費科技",
+        "country": "美國"
+      },
+      {
+        "code": "MU",
+        "name": "Micron",
+        "weight": 4.11,
+        "shares": 185961,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "META",
+        "name": "Meta",
+        "weight": 3.47,
+        "shares": 177352,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "TSLA",
+        "name": "Tesla",
+        "weight": 3.41,
+        "shares": 313316,
+        "sector": "美國電動車",
+        "country": "美國"
+      },
+      {
+        "code": "AMD",
+        "name": "AMD",
+        "weight": 3.32,
+        "shares": 268796,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "SPCX",
+        "name": "SpaceX",
+        "weight": 3.13,
+        "shares": 706348,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "AVGO",
+        "name": "Broadcom",
+        "weight": 2.95,
+        "shares": 283756,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "美國科技",
+        "weight": 14.04
+      },
+      {
+        "sector": "美國科技/半導體",
+        "weight": 11.37
+      },
+      {
+        "sector": "海外股票",
+        "weight": 7.24
+      },
+      {
+        "sector": "美國消費科技",
+        "weight": 4.8
+      },
+      {
+        "sector": "美國通訊科技",
+        "weight": 3.47
+      },
+      {
+        "sector": "美國電動車",
+        "weight": 3.41
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00757": {
+    "code": "00757",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-14",
+    "holdings": [
+      {
+        "code": "AMZN",
+        "name": "Amazon",
+        "weight": 11.01,
+        "shares": 442744,
+        "sector": "美國消費科技",
+        "country": "美國"
+      },
+      {
+        "code": "AVGO",
+        "name": "Broadcom",
+        "weight": 10.96,
+        "shares": 320749,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "PLTR",
+        "name": "Palantir Technologies",
+        "weight": 10.78,
+        "shares": 624626,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "AAPL",
+        "name": "Apple",
+        "weight": 10.7,
+        "shares": 327600,
+        "sector": "美國科技",
+        "country": "美國"
+      },
+      {
+        "code": "META",
+        "name": "Meta",
+        "weight": 10.46,
+        "shares": 161734,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "MSFT",
+        "name": "Microsoft",
+        "weight": 9.33,
+        "shares": 222104,
+        "sector": "美國科技",
+        "country": "美國"
+      },
+      {
+        "code": "MU",
+        "name": "Micron",
+        "weight": 8.53,
+        "shares": 117530,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "NFLX",
+        "name": "Netflix",
+        "weight": 8.31,
+        "shares": 1425172,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "GOOGL",
+        "name": "Alphabet - Class A Common Stock",
+        "weight": 8.31,
+        "shares": 317605,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "NVDA",
+        "name": "NVIDIA",
+        "weight": 6.18,
+        "shares": 509104,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "美國通訊科技",
+        "weight": 27.08
+      },
+      {
+        "sector": "美國科技",
+        "weight": 20.03
+      },
+      {
+        "sector": "海外股票",
+        "weight": 19.31
+      },
+      {
+        "sector": "美國科技/半導體",
+        "weight": 17.14
+      },
+      {
+        "sector": "美國消費科技",
+        "weight": 11.01
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00830": {
+    "code": "00830",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-14",
+    "holdings": [
+      {
+        "code": "AVGO",
+        "name": "Broadcom",
+        "weight": 12.22,
+        "shares": 726183,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "NVDA",
+        "name": "NVIDIA",
+        "weight": 8.73,
+        "shares": 1461734,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "MU",
+        "name": "Micron",
+        "weight": 8.02,
+        "shares": 224409,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "TXN",
+        "name": "Texas Instruments",
+        "weight": 5.22,
+        "shares": 412303,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "ADI",
+        "name": "Analog Devices",
+        "weight": 4.69,
+        "shares": 297050,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "QCOM",
+        "name": "QUALCOMM",
+        "weight": 4.52,
+        "shares": 631006,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "AMD",
+        "name": "AMD",
+        "weight": 4.51,
+        "shares": 228530,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "ADR",
+        "name": "TSMC",
+        "weight": 4.05,
+        "shares": 259014,
+        "sector": "海外股票",
+        "country": "海外"
+      },
+      {
+        "code": "KLAC",
+        "name": "KLA",
+        "weight": 4.01,
+        "shares": 613131,
+        "sector": "海外股票",
+        "country": "美國"
+      },
+      {
+        "code": "ASML",
+        "name": "ASML Holding",
+        "weight": 3.9,
+        "shares": 63428,
+        "sector": "海外股票",
+        "country": "美國"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "海外股票",
+        "weight": 34.41
+      },
+      {
+        "sector": "美國科技/半導體",
+        "weight": 25.46
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00646": {
+    "code": "00646",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-14",
+    "holdings": [
+      {
+        "code": "AAPL",
+        "name": "Apple",
+        "weight": 7.88,
+        "shares": 340855,
+        "sector": "美國科技",
+        "country": "美國"
+      },
+      {
+        "code": "MSFT",
+        "name": "Microsoft",
+        "weight": 5.16,
+        "shares": 173428,
+        "sector": "美國科技",
+        "country": "美國"
+      },
+      {
+        "code": "NVDA",
+        "name": "NVIDIA",
+        "weight": 4.86,
+        "shares": 565205,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "AMZN",
+        "name": "Amazon",
+        "weight": 4.04,
+        "shares": 229248,
+        "sector": "美國消費科技",
+        "country": "美國"
+      },
+      {
+        "code": "AVGO",
+        "name": "Broadcom",
+        "weight": 2.69,
+        "shares": 111116,
+        "sector": "美國科技/半導體",
+        "country": "美國"
+      },
+      {
+        "code": "GOOGL",
+        "name": "Alphabet - Class A Common Stock",
+        "weight": 2.54,
+        "shares": 137050,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "META",
+        "name": "Meta",
+        "weight": 2.36,
+        "shares": 51502,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "",
+        "name": "小S&P500指數期貨 202612",
+        "weight": 2.24,
+        "shares": 92,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "GOOG",
+        "name": "Alphabet - Class C Capital Stock",
+        "weight": 2.03,
+        "shares": 111014,
+        "sector": "美國通訊科技",
+        "country": "美國"
+      },
+      {
+        "code": "LLY",
+        "name": "Eli Lilly",
+        "weight": 1.77,
+        "shares": 18688,
+        "sector": "海外股票",
+        "country": "美國"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "美國科技",
+        "weight": 13.04
+      },
+      {
+        "sector": "美國科技/半導體",
+        "weight": 7.55
+      },
+      {
+        "sector": "美國通訊科技",
+        "weight": 6.93
+      },
+      {
+        "sector": "美國消費科技",
+        "weight": 4.04
+      },
+      {
+        "sector": "其他產業",
+        "weight": 2.24
+      },
+      {
+        "sector": "海外股票",
+        "weight": 1.77
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "0051": {
+    "code": "0051",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "3661",
+        "name": "世芯-KY",
+        "weight": 3.87,
+        "shares": 26564,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2379",
+        "name": "瑞昱",
+        "weight": 3.52,
+        "shares": 157070,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3034",
+        "name": "聯詠",
+        "weight": 2.79,
+        "shares": 183445,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "1301",
+        "name": "台塑",
+        "weight": 2.56,
+        "shares": 1328737,
+        "sector": "塑膠工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3481",
+        "name": "群創",
+        "weight": 2.44,
+        "shares": 2361084,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3044",
+        "name": "健鼎",
+        "weight": 2.26,
+        "shares": 133945,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "5876",
+        "name": "上海商銀",
+        "weight": 2.16,
+        "shares": 1234868,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "2002",
+        "name": "中鋼",
+        "weight": 2.13,
+        "shares": 3533948,
+        "sector": "鋼鐵工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2801",
+        "name": "彰銀",
+        "weight": 2.12,
+        "shares": 2495353,
+        "sector": "金融保險",
+        "country": "台灣"
+      },
+      {
+        "code": "1326",
+        "name": "台化",
+        "weight": 2.09,
+        "shares": 1078066,
+        "sector": "塑膠工業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "電子工業",
+        "weight": 12.62
+      },
+      {
+        "sector": "塑膠工業",
+        "weight": 4.65
+      },
+      {
+        "sector": "金融保險",
+        "weight": 4.28
+      },
+      {
+        "sector": "電子零組件業",
+        "weight": 2.26
+      },
+      {
+        "sector": "鋼鐵工業",
+        "weight": 2.13
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00768B": {
+    "code": "00768B",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-14",
+    "holdings": [
+      {
+        "code": "",
+        "name": "T 5 1/8 08/15/56",
+        "weight": 4.2,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 5 05/15/56",
+        "weight": 4.06,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 3/4 02/15/56",
+        "weight": 3.95,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 3/4 08/15/55",
+        "weight": 3.95,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 3/4 05/15/55",
+        "weight": 3.9,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 5/8 02/15/55",
+        "weight": 3.87,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 5/8 11/15/55",
+        "weight": 3.82,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 5/8 05/15/54",
+        "weight": 3.78,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 1/2 11/15/54",
+        "weight": 3.66,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      },
+      {
+        "code": "",
+        "name": "T 4 3/4 11/15/53",
+        "weight": 3.66,
+        "shares": null,
+        "sector": "其他產業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "其他產業",
+        "weight": 38.85
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "00733": {
+    "code": "00733",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2404",
+        "name": "漢唐",
+        "weight": 11.29,
+        "shares": 397000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2409",
+        "name": "友達",
+        "weight": 11.16,
+        "shares": 16248000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3702",
+        "name": "大聯大",
+        "weight": 9.86,
+        "shares": 3730000,
+        "sector": "電子通路業",
+        "country": "台灣"
+      },
+      {
+        "code": "8996",
+        "name": "高力",
+        "weight": 7.61,
+        "shares": 206000,
+        "sector": "電機機械",
+        "country": "台灣"
+      },
+      {
+        "code": "6213",
+        "name": "聯茂",
+        "weight": 7.59,
+        "shares": 528000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "1560",
+        "name": "中砂",
+        "weight": 5.65,
+        "shares": 281000,
+        "sector": "電機機械",
+        "country": "台灣"
+      },
+      {
+        "code": "2466",
+        "name": "冠西電",
+        "weight": 4.57,
+        "shares": 337000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "6257",
+        "name": "矽格",
+        "weight": 4.44,
+        "shares": 1053000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2455",
+        "name": "全新",
+        "weight": 3.97,
+        "shares": 416000,
+        "sector": "通信網路業",
+        "country": "台灣"
+      },
+      {
+        "code": "3035",
+        "name": "智原",
+        "weight": 2.97,
+        "shares": 524000,
+        "sector": "半導體業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "電子工業",
+        "weight": 39.05
+      },
+      {
+        "sector": "電機機械",
+        "weight": 13.26
+      },
+      {
+        "sector": "電子通路業",
+        "weight": 9.86
+      },
+      {
+        "sector": "通信網路業",
+        "weight": 3.97
+      },
+      {
+        "sector": "半導體業",
+        "weight": 2.97
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
+  },
+  "0052": {
+    "code": "0052",
+    "snapshot_date": "2026-12-15",
+    "holdings_date": "2026-12-15",
+    "holdings": [
+      {
+        "code": "2330",
+        "name": "台積電",
+        "weight": 67.47,
+        "shares": 44454027,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2454",
+        "name": "聯發科",
+        "weight": 6.84,
+        "shares": 2684703,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2317",
+        "name": "鴻海",
+        "weight": 3.48,
+        "shares": 22266000,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3711",
+        "name": "日月光投控",
+        "weight": 2.22,
+        "shares": 6050267,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "2383",
+        "name": "台光電",
+        "weight": 1.43,
+        "shares": 530000,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "2303",
+        "name": "聯電",
+        "weight": 1.29,
+        "shares": 21269286,
+        "sector": "電子工業",
+        "country": "台灣"
+      },
+      {
+        "code": "3037",
+        "name": "欣興",
+        "weight": 1.03,
+        "shares": 2405901,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      },
+      {
+        "code": "3017",
+        "name": "奇鋐",
+        "weight": 0.98,
+        "shares": 583222,
+        "sector": "電腦及週邊設備業",
+        "country": "台灣"
+      },
+      {
+        "code": "2382",
+        "name": "廣達",
+        "weight": 0.95,
+        "shares": 4819285,
+        "sector": "電腦及週邊設備業",
+        "country": "台灣"
+      },
+      {
+        "code": "2327",
+        "name": "國巨*",
+        "weight": 0.72,
+        "shares": 2871608,
+        "sector": "電子零組件業",
+        "country": "台灣"
+      }
+    ],
+    "sectors": [
+      {
+        "sector": "電子工業",
+        "weight": 81.3
+      },
+      {
+        "sector": "電子零組件業",
+        "weight": 3.18
+      },
+      {
+        "sector": "電腦及週邊設備業",
+        "weight": 1.93
+      }
+    ],
+    "diff_log": [],
+    "source": "MoneyDJ 理財網（投信揭露資料）",
+    "note": "僅前十大成分股快照比對（非全持股明細）"
   }
 }

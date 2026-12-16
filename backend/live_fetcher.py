@@ -42,6 +42,10 @@ def _cache_set(key: str, val: Any) -> Any:
     return val
 
 
+def clear_live_cache() -> None:
+    _MEM_CACHE.clear()
+
+
 def finmind_query(dataset: str, data_id: str, start_date: str) -> Optional[List[Dict[str, Any]]]:
     params = {"dataset": dataset, "data_id": data_id, "start_date": start_date}
     if FINMIND_TOKEN:
